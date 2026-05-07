@@ -1,0 +1,14 @@
+:root {
+  --musify-background: #121212;
+  --musify-card: #242424;
+  --musify-surface: #181818;
+  --musify-text-primary: #ffffff;
+  --musify-text-secondary: #b3b3b3;
+  --musify-accent: #1ed760;
+}
+
+html,
+body {
+  background: var(--musify-background);
+  color: var(--musify-text-primary);
+}

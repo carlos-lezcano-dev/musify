@@ -16,6 +16,30 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npx expo start
    ```
 
+## Supabase setup (end-to-end)
+
+1. Create a Supabase project.
+2. In **Authentication > Providers > Anonymous**, enable anonymous sign-in.
+3. In the SQL editor, run:
+   - `supabase/schema.sql`
+   - `supabase/seed.sql`
+4. Create a local env file from `.env.example`:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+5. Fill the values:
+   - `EXPO_PUBLIC_SUPABASE_URL`
+   - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+6. Restart Expo after changing env vars.
+
+With that, `Home`, `Artists`, `Player`, and favorites are connected to Supabase.
+
+### If you already created favorites with old schema
+
+Run `supabase/migrations/001_favorites_auth_uid.sql` to migrate favorites to `auth.uid()` based ownership.
+
 In the output, you'll find options to open the app in a
 
 - [development build](https://docs.expo.dev/develop/development-builds/introduction/)

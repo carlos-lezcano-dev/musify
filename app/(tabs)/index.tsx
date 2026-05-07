@@ -1,98 +1,110 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { MediaSection, type MediaSectionItem } from '@/components/home/MediaSection';
+import { QuickAccessGrid } from '@/components/home/QuickAccessGrid';
+import { FEATURED_PLAYLISTS, MIX_CARDS, QUICK_ACCESS_ITEMS } from '@/constants/home-content';
+import {
+  fetchFavoriteIds,
+  fetchHomeItems,
+  toggleFavorite,
+  type HomeItem,
+} from '@/services/supabase-content';
+import { styles } from '@/styles';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type UIItem = { id: string; title: string; image: string; subtitle?: string };
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(true);
+  const [quickAccess, setQuickAccess] = useState(QUICK_ACCESS_ITEMS);
+  const [featuredPlaylists, setFeaturedPlaylists] = useState<UIItem[]>(FEATURED_PLAYLISTS);
+  const [mixCards, setMixCards] = useState<UIItem[]>(MIX_CARDS);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  const mapHomeItems = (items: HomeItem[]): UIItem[] =>
+    items.map((item) => ({
+      id: item.id,
+      title: item.title,
+      subtitle: item.subtitle ?? undefined,
+      image: item.image_url,
+    }));
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const [quick, featured, mixes, favorites] = await Promise.all([
+          fetchHomeItems('quick_access'),
+          fetchHomeItems('featured'),
+          fetchHomeItems('mixes'),
+          fetchFavoriteIds(),
+        ]);
+
+        if (quick.length > 0) setQuickAccess(mapHomeItems(quick));
+        if (featured.length > 0) setFeaturedPlaylists(mapHomeItems(featured));
+        if (mixes.length > 0) setMixCards(mapHomeItems(mixes));
+        setFavoriteIds(favorites);
+      } catch (error) {
+        console.warn('Supabase home load failed, using fallback constants.', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    load();
+  }, []);
+
+  const onToggleFavorite = async (id: string) => {
+    try {
+      const isFavorite = await toggleFavorite(id);
+      setFavoriteIds((prev) =>
+        isFavorite ? [...new Set([...prev, id])] : prev.filter((songId) => songId !== id)
+      );
+    } catch (error) {
+      console.warn('Favorite toggle failed.', error);
+    }
+  };
+
+  const openPlayerFromItem = (item: MediaSectionItem) => {
+    router.push({
+      pathname: '/player',
+      params: {
+        title: item.title,
+        artist: item.subtitle ?? 'Musify',
+        cover: item.image,
+      },
+    });
+  };
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.brand}>Musify</Text>
+
+      {isLoading ? (
+        <ActivityIndicator color="#1ED760" />
+      ) : (
+        <QuickAccessGrid
+          items={quickAccess}
+          favoriteIds={favoriteIds}
+          onToggleFavorite={onToggleFavorite}
+        />
+      )}
+
+      <MediaSection
+        title="Creado para ti"
+        items={featuredPlaylists}
+        variant="playlist"
+        onActionPress={() => router.push('/artists')}
+        onItemPress={openPlayerFromItem}
+      />
+
+      <MediaSection
+        title="Tus mixes favoritos"
+        items={mixCards}
+        variant="mix"
+        onActionPress={() => router.push('/player')}
+        onItemPress={openPlayerFromItem}
+      />
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
