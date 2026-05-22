@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
 import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { ARTISTS } from '@/constants/artists';
-import { fetchArtists } from '@/services/supabase-content';
+import { fetchArtists } from '@/features/artists';
+import { ARTISTS } from '@/features/artists/constants/artists.constants';
 
 export default function ArtistsScreen() {
   const router = useRouter();

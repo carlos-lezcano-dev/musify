@@ -1,5 +1,5 @@
-import { assertSupabase } from '@/lib/supabase';
-import { ensureSupabaseUser } from '@/services/supabase-auth';
+import { ensureSupabaseUser } from '@/features/auth/services/authService';
+import { assertSupabase } from '@/services/supabase/client';
 
 export type HomeSection = 'quick_access' | 'featured' | 'mixes';
 

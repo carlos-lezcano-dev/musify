@@ -4,8 +4,9 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { usePlayer } from '@/context/PlayerContext'; // ← usa el contexto global, no useSong
-import { fetchSongs, Song } from '@/services/supabase-content';
+import { usePlayer } from '@/features/player/context/PlayerContext'; // ← usa el contexto global, no useSong
+import { type Song } from '@/features/songs/types/song.types';
+import { fetchSongs } from '@/features/songs';
 
 export default function PlayerScreen() {
   const [songs, setSongs] = useState<Song[]>([]);
