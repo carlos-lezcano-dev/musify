@@ -1,4 +1,4 @@
-import MiniPlayer from "@/components/player/MiniPlayer";
+import MiniPlayer from "@/features/player/components/MiniPlayer";
 import { Tabs } from "expo-router";
 import { View } from "react-native";
 

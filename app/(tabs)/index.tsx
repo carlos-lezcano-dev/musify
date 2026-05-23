@@ -1,13 +1,5 @@
-import { MediaSection, type MediaSectionItem } from '@/components/home/MediaSection';
-import { QuickAccessGrid } from '@/components/home/QuickAccessGrid';
-import { FEATURED_PLAYLISTS, MIX_CARDS, QUICK_ACCESS_ITEMS } from '@/constants/home-content';
-import {
-  fetchFavoriteIds,
-  fetchHomeItems,
-  toggleFavorite,
-  type HomeItem,
-} from '@/services/supabase-content';
-import { styles } from '@/styles';
+import { FEATURED_PLAYLISTS, MIX_CARDS, MediaSection, QUICK_ACCESS_ITEMS, QuickAccessGrid, fetchFavoriteIds, fetchHomeItems, toggleFavorite } from '@/features/home';
+import { styles } from '@/shared/styles/styles';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text } from 'react-native';
@@ -22,7 +14,7 @@ export default function HomeScreen() {
   const [mixCards, setMixCards] = useState<UIItem[]>(MIX_CARDS);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
 
-  const mapHomeItems = (items: HomeItem[]): UIItem[] =>
+  const mapHomeItems = (items: any[]): UIItem[] =>
     items.map((item) => ({
       id: item.id,
       title: item.title,
@@ -65,7 +57,7 @@ export default function HomeScreen() {
     }
   };
 
-  const openPlayerFromItem = (item: MediaSectionItem) => {
+  const openPlayerFromItem = (item: any) => {
     router.push({
       pathname: '/player',
       params: {

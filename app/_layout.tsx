@@ -5,9 +5,9 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
-import { PlayerProvider } from '@/context/playerContext';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { ensureSupabaseUser } from '@/services/supabase-auth';
+import { ensureSupabaseUser } from '@/features/auth/services/authService';
+import { PlayerProvider } from '@/features/player/context/PlayerContext';
+import { useColorScheme } from '@/shared/hooks/useColorScheme';
 
 if (Platform.OS === 'web') {
   require('../global.css');
@@ -21,7 +21,7 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   useEffect(() => {
-    ensureSupabaseUser().catch((error) => {
+    ensureSupabaseUser().catch((error: any) => {
       console.warn('Supabase auth bootstrap failed.', error);
     });
   }, []);
