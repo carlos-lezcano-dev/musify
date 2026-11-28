@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { usePlayer } from '@/features/player/context/PlayerContext'; // ← usa el contexto global, no useSong
@@ -11,6 +11,7 @@ import { fetchSongs } from '@/features/songs';
 export default function PlayerScreen() {
   const [songs, setSongs] = useState<Song[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Todo el audio viene del contexto global — un solo reproductor para toda la app
   const { currentSong, isPlaying, isLoading: isAudioLoading, playSong, togglePlay } = usePlayer();
@@ -19,19 +20,24 @@ export default function PlayerScreen() {
   const currentIndex = songs.findIndex((s) => s.id === currentSong?.id);
 
   // 1. Cargar canciones desde Supabase
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const data = await fetchSongs();
-        setSongs(data);
-      } catch (error) {
-        console.warn('Error cargando canciones:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    load();
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const data = await fetchSongs();
+      setSongs(data);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.warn('Error cargando canciones:', error);
+      setLoadError(message);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   // 2. Al tocar una canción de la lista → reproducir via contexto global
   const handleSelectSong = (song: Song) => {
@@ -67,7 +73,12 @@ export default function PlayerScreen() {
   if (songs.length === 0) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.emptyText}>No hay canciones disponibles</Text>
+        <Text style={styles.emptyText}>
+          {loadError ?? 'No hay canciones disponibles en Supabase'}
+        </Text>
+        <TouchableOpacity style={styles.retryButton} onPress={load}>
+          <Text style={styles.retryText}>Reintentar</Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -130,7 +141,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#121212' },
   content: { paddingBottom: 100 }, 
   centered: { flex: 1, backgroundColor: '#121212', justifyContent: 'center', alignItems: 'center' },
-  emptyText: { color: '#b3b3b3', fontSize: 16 },
+  emptyText: { color: '#b3b3b3', fontSize: 16, textAlign: 'center', paddingHorizontal: 24 },
+  retryButton: { marginTop: 16, backgroundColor: '#1ED760', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 20 },
+  retryText: { color: '#121212', fontWeight: '700' },
   hero: { backgroundColor: '#7a2e00', paddingTop: 12, paddingHorizontal: 16, paddingBottom: 24, alignItems: 'center' },
   cover: { width: 300, height: 300, borderRadius: 14, marginBottom: 16 },
   songName: { color: '#ffffff', fontSize: 24, fontWeight: '800' },

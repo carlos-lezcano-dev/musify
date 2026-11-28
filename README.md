@@ -1,74 +1,83 @@
-# Welcome to your Expo app 👋
+# Musify
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App de música hecha con **Expo / React Native** (TypeScript, Expo Router y Supabase).
 
-## Get started
+## Estructura
 
-1. Install dependencies
+- `app/` — rutas (Home y Explore en tabs; `artists` y `player` como pantallas del stack).
+- `features/` — código por dominio: `home`, `artists`, `songs`, `player`, `auth`.
+- `services/` — cliente de Supabase y servicios compartidos.
+- `shared/` — componentes, hooks, constants y estilos genéricos.
+- `types/` — tipos globales.
 
-   ```bash
-   npm install
-   ```
+## Requisitos
 
-2. Start the app
+- Node.js 20+ y npm
+- Expo CLI (se usa mediante `npx`)
+- Opcional: Expo Go, emulador Android o simulador iOS
 
-   ```bash
-   npx expo start
-   ```
+## Arrancar
 
-## Supabase setup (end-to-end)
+```bash
+npm install
+npm run web     # abrir en el navegador (http://localhost:8081)
+```
 
-1. Create a Supabase project.
-2. In **Authentication > Providers > Anonymous**, enable anonymous sign-in.
-3. In the SQL editor, run:
-   - `supabase/schema.sql`
-   - `supabase/seed.sql`
-4. Create a local env file from `.env.example`:
+Otros comandos:
+
+```bash
+npm start       # menú de Expo (Expo Go / emulador / simulador)
+npm run android # Android
+npm run ios     # iOS (macOS)
+npm run lint    # ESLint
+npx tsc --noEmit # comprobación de tipos
+npm run export:web # genera la versión estática en dist/
+```
+
+La app arranca **sin configurar Supabase**: Home y Artists usan datos de ejemplo (`features/*/constants`). Para que el reproductor, las canciones y los favoritos funcionen, completa la configuración siguiente.
+
+## Deploy en Vercel (solo web)
+
+El proyecto ya incluye `vercel.json` con:
+
+- `buildCommand`: `npm run export:web` (`expo export --platform web`).
+- `outputDirectory`: `dist`.
+- `cleanUrls`: `/player` sirve `player.html`, `/artists` sirve `artists.html`, etc.
+- Un rewrite final a `/index` para rutas no estáticas.
+
+Pasos:
+
+1. Sube el repo a GitHub/GitLab/Bitbucket e importa el proyecto en Vercel.
+2. Vercel detectará el `vercel.json`; no hace falta configurar nada más en build.
+3. En **Project Settings → Environment Variables**, añade para **Production** y **Preview**:
+   - `EXPO_PUBLIC_SUPABASE_URL` = `https://TU_REF.supabase.co` (sin `/rest/v1/`).
+   - `EXPO_PUBLIC_SUPABASE_ANON_KEY` = tu publishable/anon key.
+4. Haz deploy. Las variables `EXPO_PUBLIC_*` se incrustan **en tiempo de build**: si las cambias, vuelve a desplegar.
+
+> `.env` está en `.gitignore`, así que no se sube a Vercel; las variables deben estar en el panel de Vercel.
+> Comprueba antes de desplegar que `npm run export:web` termina sin errores en local.
+
+## Configuración de Supabase
+
+1. Crea un proyecto en [Supabase](https://supabase.com).
+2. En **Authentication > Providers**, habilita **Anonymous Sign-Ins**.
+3. Copia `.env.example` a `.env` y rellena:
 
    ```bash
    cp .env.example .env
    ```
 
-5. Fill the values:
    - `EXPO_PUBLIC_SUPABASE_URL`
    - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
-6. Restart Expo after changing env vars.
 
-With that, `Home`, `Artists`, `Player`, and favorites are connected to Supabase.
+4. Reinicia Expo después de cambiar `.env`.
 
-### If you already created favorites with old schema
+El código espera estas tablas: `home_items`, `artists`, `player_now_playing`, `player_related_videos`, `favorites` y `songs`, además de un bucket de Storage llamado `songs` para los archivos de audio.
 
-Run `supabase/migrations/001_favorites_auth_uid.sql` to migrate favorites to `auth.uid()` based ownership.
+> **Pendiente:** en este repositorio todavía no están incluidos los scripts SQL (`schema.sql`, `seed.sql` ni la migración de `favorites`). Créalos en el SQL Editor de Supabase o añádelos al proyecto antes de dar por terminada la configuración.
 
-In the output, you'll find options to open the app in a
+## Estado conocido
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Sin `.env`, la carga de datos de Supabase falla de forma controlada (se registran avisos en consola y se usan datos de ejemplo).
+- El MiniPlayer se superpone a la barra de pestañas cuando hay una canción en reproducción.
+- `app/(tabs)/explore.tsx` y parte de `shared/components/` siguen siendo plantilla de Expo sin integrar al diseño Musify.
